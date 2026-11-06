@@ -15,6 +15,7 @@ import {
   selectLeitnerRound,
   type AetherPersistenceState,
 } from "./leitner-store";
+import { getKnowledge, reviewLabel } from "./knowledge";
 
 export interface AetherTrainerWorkstationProps {
   externalDeckRequest?: { deckKey: string; timestamp: number } | null;
@@ -302,6 +303,9 @@ export function AetherTrainerWorkstation({
   const activeTermStats = activeTerm
     ? getTermStats(persisted, deck.key, activeTerm.la)
     : null;
+  const activeKnowledge = activeTerm
+    ? getKnowledge(deck.key, activeTerm.la)
+    : undefined;
 
   return (
     <section
@@ -488,6 +492,38 @@ export function AetherTrainerWorkstation({
             {activeTerm?.en}
           </span>
         </div>
+
+        {/* Spicker: Origo / Insertio / Innervatio with visible review status (FÜHRUNG only, so ABRUF stays free recall) */}
+        {activeKnowledge && mode === "fuehrung" ? (
+          <div
+            aria-label="Spicker: Ursprung, Ansatz, Innervation"
+            className="mt-2 max-w-3xl hidden sm:flex flex-col items-center gap-1 text-[11px] leading-snug"
+          >
+            <div className="flex flex-wrap justify-center gap-x-3 gap-y-0.5 aether-text-muted">
+              <span>
+                <span className="font-mono aether-text-ink">O</span>{" "}
+                {activeKnowledge.origo.join("; ")}
+              </span>
+              <span>
+                <span className="font-mono aether-text-ink">I</span>{" "}
+                {activeKnowledge.insertio.join("; ")}
+              </span>
+              <span>
+                <span className="font-mono aether-text-ink">N</span>{" "}
+                {activeKnowledge.innervatio}
+                {activeKnowledge.segmenta
+                  ? ` (${activeKnowledge.segmenta})`
+                  : ""}
+              </span>
+            </div>
+            <span
+              title={activeKnowledge.review.note}
+              className="text-[10px] font-mono tracking-widest uppercase px-2 py-0.5 rounded aether-hint-pill"
+            >
+              {reviewLabel(activeKnowledge)}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {/* ZONE 3: Glas-QWERTY + Spacebar, Target Key Outlined in White, Gentle Error Feedback (No Red) */}
@@ -675,6 +711,16 @@ export function AetherTrainerWorkstation({
                     <div className="aether-text-muted text-[11px]">
                       {item.de} · {item.en}
                     </div>
+                    {(() => {
+                      const k = getKnowledge(deck.key, item.la);
+                      return k ? (
+                        <div className="aether-text-muted text-[10px] font-mono">
+                          {k.innervatio}
+                          {k.segmenta ? ` (${k.segmenta})` : ""} ·{" "}
+                          {reviewLabel(k)}
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                   <div className="flex items-center gap-2 font-mono text-[11px]">
                     <span className="aether-text-muted">
